@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COINBASE BI - CLIENT PRO</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0052FF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coinbase BI">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<script>
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("sw.js");
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --bg:#FFFFFF;--panel:#F5F8FF;--panel2:#E8EEFF;
+ --gold:#0052FF;--text:#0A0B0D;--muted:#5B616E;
+ --green:#098551;--red:#CF202F;--line:#D9E1FF
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{
+ background:#FFFFFF;border-bottom:1px solid var(--line);
+ padding:18px;display:flex;justify-content:space-between;align-items:center
+}
+.logo{color:var(--gold);font-size:22px;font-weight:bold}
+.logo span{color:#0A0B0D}
+.container{max-width:650px;margin:auto;padding:18px;padding-bottom:90px}
+.hidden{display:none!important}
+.card{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:16px;padding:18px;margin-bottom:16px
+}
+h1{font-size:27px;color:#0A0B0D}h2{font-size:20px;color:#0A0B0D}
+.muted{color:var(--muted)}
+input,select{
+ width:100%;padding:14px;margin:7px 0 13px;
+ border-radius:10px;background:#FFFFFF;
+ border:1px solid var(--line);color:#0A0B0D;outline:none
+}
+input:focus,select:focus{border-color:var(--gold)}
+label{font-size:13px;color:#5B616E}
+.btn{
+ width:100%;padding:14px;background:var(--gold);color:#fff;
+ border:0;border-radius:10px;font-weight:bold;margin-top:10px
+}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:#CF202F;color:white}
+.btn-locked{background:#5B616E!important;color:#fff!important}
+.link{color:var(--gold);cursor:pointer}
+.message{color:var(--gold);font-size:13px;margin-top:12px;line-height:1.5}
+.balance-card{
+ background:linear-gradient(135deg,#0052FF,#1652F0);
+ border:1px solid #0052FF;border-radius:18px;padding:22px;margin:20px 0
+}
+.balance-card p, .balance-card .muted{color:#fff!important}
+.balance{font-size:34px;font-weight:bold;color:#fff;margin-top:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#fff;border:1px solid var(--line);padding:17px;border-radius:13px}
+.stat small{color:var(--muted)}
+.stat strong{display:block;color:var(--gold);font-size:21px;margin-top:12px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.action{
+ background:var(--panel);border:1px solid var(--line);
+ border-radius:13px;padding:20px 10px;text-align:center;color:#0A0B0D
+}
+.action b{display:block;color:var(--gold);font-size:25px;margin-bottom:8px}
+.ref-box{
+ background:#fff;border:1px dashed var(--gold);
+ border-radius:10px;padding:12px;word-break:break-all;font-size:13px;margin:8px 0
+}
+nav{
+ position:fixed;bottom:0;left:0;right:0;background:#FFFFFF;
+ border-top:1px solid var(--line);display:flex;justify-content:space-around;
+ padding:12px 2px;z-index:10
+}
+nav button{background:none;border:0;color:#5B616E;font-size:11px}
+nav span{display:block;font-size:22px;margin-bottom:5px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{text-align:left;padding:12px 7px;border-bottom:1px solid var(--line);color:#0A0B0D}
+th{color:var(--muted)}
+.tablebox{overflow-x:auto}
+.market-row{
+ display:flex;justify-content:space-between;align-items:center;
+ padding:16px 4px;border-bottom:1px solid var(--line)
+}
+.market-row b{font-size:17px;color:#0A0B0D}
+.up{color:var(--green)}.down{color:var(--red)}
+.ticker{
+ background:#F5F8FF;border:1px solid var(--line);border-radius:10px;
+ padding:10px;text-align:center;font-size:13px;color:var(--gold);
+ margin:12px 0;white-space:nowrap;overflow:hidden
+}
+.modal-overlay{
+ position:fixed;top:0;left:0;right:0;bottom:0;
+ background:rgba(0,0,0,0.6);display:flex;align-items:center;
+ justify-content:center;z-index:100;padding:20px
+}
+.modal-card{
+ background:#FFFFFF;border:1px solid #0052FF;border-radius:18px;
+ padding:28px 22px;text-align:center;max-width:360px;width:100%
+}
+.modal-card .big-check{font-size:50px;margin-bottom:10px}
+.modal-card h2{margin:10px 0;color:#0A0B0D}
+.modal-card .dep-amount{font-size:28px;font-weight:bold;color:#0052FF;margin:12px 0}
+.modal-card p{color:#5B616E;font-size:14px;line-height:1.5}
+.plan-card{border:1px solid #0052FF;background:#F5F8FF;border-radius:14px;padding:15px;margin:12px 0}
+.plan-card h3{color:#0052FF;margin-top:0}
+.plan-card p{color:#0A0B0D}
+.plan-status{font-weight:bold;color:#0052FF}
+.warning{font-size:12px;line-height:1.5;color:#F0B90B}
+.countdown{font-size:14px;color:#F0B90B;font-weight:bold;margin:8px 0}
+@media(max-width:420px){
+ .balance{font-size:27px}.grid{gap:8px}.stat{padding:12px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo" style="display:flex;align-items:center;gap:8px">
+  <img src="icon-192.png" style="width:38px;height:38px;border-radius:8px;object-fit:cover">
+  <span>COINBASE BI</span>
+ </div>
+ <button class="link" onclick="logout()" id="logoutBtn" style="display:none;background:none;border:0">Déconnexion</button>
+</header>
+
+<section id="register" class="container">
+<h1>Créer un compte</h1>
+<p class="muted">Rejoignez COINBASE BI 🇧🇮</p>
+<div class="card">
+<label>Prénom</label><input id="firstName" placeholder="Votre prénom">
+<label>Nom</label><input id="lastName" placeholder="Votre nom">
+<label>Numéro de téléphone</label><input id="regPhone" type="tel" placeholder="Ex: 61234567">
+<label>Mot de passe</label><input id="regPassword" type="password" placeholder="Minimum 6 caractères">
+<label>Code de parrainage (facultatif)</label><input id="referral" placeholder="Code de parrainage">
+<button class="btn" onclick="register()">CRÉER MON COMPTE</button>
+<div class="message" id="regMsg"></div>
+<p class="muted">Vous avez déjà un compte ? <span class="link" onclick="showLogin()">Se connecter</span></p>
+</div>
+</section>
+
+<section id="login" class="container hidden">
+<h1>Connexion</h1>
+<p class="muted">Accédez à votre espace Coinbase BI.</p>
+<div class="card">
+<label>Numéro de téléphone</label><input id="loginPhone" type="tel" placeholder="Ex: 61234567">
+<label>Mot de passe</label><input id="loginPassword" type="password">
+<button class="btn" onclick="login()">SE CONNECTER</button>
+<p class="link" onclick="forgotPassword()">Mot de passe oublié ?</p>
+<div class="message" id="loginMsg"></div>
+<p class="muted">Pas encore de compte ? <span class="link" onclick="showRegister()">Créer un compte</span></p>
+</div>
+</section>
+
+<section id="dashboard" class="container hidden">
+<h2 id="welcome">Bienvenue</h2>
+<p class="muted">Voici votre espace personnel.</p>
+<div class="balance-card">
+<p>Solde total</p>
+<div class="balance" id="totalBalance">0 BIF</div>
+<p class="muted">Votre portefeuille COINBASE BI</p>
+</div>
+<div class="grid">
+<div class="stat"><small>Dépôt Total</small><strong id="mainBalance">0 BIF</strong></div>
+<div class="stat"><small>Retrait Total</small><strong id="readyBalance">0 BIF</strong></div>
+<div class="stat"><small>Actions</small><strong id="actionBalance">0 BIF</strong></div>
+<div class="stat"><small>Profit</small><strong id="profitBalance">0 BIF</strong></div>
+</div>
+<div class="ticker" id="ticker">BTC: — | ETH: — | USDT: — | BNB: —</div>
+<div class="actions">
+<div class="action" onclick="showSection('deposit')"><b>↓</b>DÉPÔT</div>
+<div class="action" onclick="showSection('withdraw')"><b>↑</b>RETRAIT</div>
+<div class="action" onclick="showSection('actionPage')"><b>↗</b>ACTION</div>
+<div class="action" onclick="showSection('profitPage')"><b>＋</b>TRANSFERT PROFIT</div>
+<div class="action" onclick="showSection('referralPage')"><b>👥</b>PARRAINAGE</div>
+<div class="action" onclick="showSection('lockedPage')"><b>🔒</b>COMPTE BLOQUÉ</div>
+<div class="action" onclick="showSection('history')"><b>☷</b>HISTORIQUE</div>
+<div class="action" onclick="showSection('markets')"><b>📈</b>MARKETS</div>
+<div class="action" onclick="showSection('profile')"><b>♙</b>MON PROFIL</div>
+</div>
+</section>
+
+<section id="markets" class="container hidden">
+<h2>Markets</h2><p class="muted">Ibiciro - BIF</p>
+<div class="card">
+<div class="market-row"><div><b>₿ BTC</b><br><small class="muted">Bitcoin / BIF</small></div><div style="text-align:right"><b id="btcPrice">$ —</b><br><small id="btcChg" class="up">0.00%</small></div></div>
+<div class="market-row"><div><b>Ξ ETH</b><br><small class="muted">Ethereum / BIF</small></div><div style="text-align:right"><b id="ethPrice">$ —</b><br><small id="ethChg" class="up">0.00%</small></div></div>
+<div class="market-row"><div><b>BNB</b><br><small class="muted">BNB / BIF</small></div><div style="text-align:right"><b id="bnbPrice">$ —</b><br><small id="bnbChg" class="up">0.00%</small></div></div>
+<div class="market-row"><div><b>₮ USDT</b><br><small class="muted">Tether / BIF</small></div><div style="text-align:right"><b id="usdtPrice">$ —</b><br><small id="usdtChg" class="up">0.00%</small></div></div>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="deposit" class="container hidden">
+<h2>Effectuer un dépôt</h2>
+<div class="card">
+<p class="muted">Solde actuel</p><h2 id="depositBalance">0 BIF</h2>
+<label>Montant du dépôt (BIF)</label><input type="number" id="depositAmount" min="1" placeholder="Montant">
+<label>Numéro de téléphone</label><input type="tel" id="depositPhone" placeholder="Numéro de paiement">
+<label>Nom et prénom</label><input id="depositName" placeholder="Nom complet">
+<label>Photo du reçu</label><input type="file" id="receipt" accept="image/*">
+<button class="btn" onclick="submitDeposit()">ENVOYER LA DEMANDE</button>
+<div class="message" id="depositMsg"></div><div class="message" id="depositStatus"></div>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="withdraw" class="container hidden">
+<h2>Effectuer un retrait</h2>
+<div class="card">
+<label>Kuvana hehe? Hitamwo</label>
+<select id="withdrawSource" onchange="updateWithdrawBalance()">
+<option value="action">Retrait Action</option>
+<option value="solde">Retrait Solde Total</option>
+</select>
+<p class="muted">Solde disponible</p><h2 id="withdrawBalance">0 BIF</h2>
+<label>Montant à retirer (BIF)</label><input type="number" id="withdrawAmount" min="1" placeholder="Montant">
+<label>Numéro de téléphone</label><input id="withdrawPhone" type="tel" placeholder="Numéro de réception">
+<label>Nom et prénom du bénéficiaire</label><input id="withdrawName" placeholder="Nom complet">
+<button class="btn" id="withdrawBtn" onclick="submitWithdraw()">CONFIRMER LE RETRAIT</button>
+<div class="message" id="withdrawMsg"></div><div class="message" id="withdrawStatus"></div>
+<p class="muted" id="withdrawHoursMsg" style="margin-top:10px"></p>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="actionPage" class="container hidden">
+<h2>Action</h2>
+<div class="card">
+<p class="muted">Balance → Action. Action igabanura Solde Total, ni yo yonyene yemerewe Retrait.</p>
+<p>Solde Principal: <strong id="actionMain">0 BIF</strong></p>
+<label>Montant à mettre en Action (BIF)</label>
+<input type="number" id="actionAmount" min="1" placeholder="Montant">
+<button class="btn" onclick="submitAction()">METTRE EN ACTION</button>
+<div class="message" id="actionMsg"></div>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="profitPage" class="container hidden">
+<h2>Transférer Profit</h2>
+<div class="card">
+<p>Profit disponible: <strong id="profitAvailable">0 BIF</strong></p>
+<label>Montant à transférer vers Balance (BIF)</label>
+<input type="number" id="profitTransferAmount" min="1" placeholder="Montant">
+<button class="btn btn-green" onclick="transferProfit()">TRANSFÉRER PROFIT VERS BALANCE</button>
+<div class="message" id="profitMsg"></div>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="lockedPage" class="container hidden">
+<h2>🔒 Compte bloqué</h2>
+<p class="muted">Bloquez votre capital pendant la durée du plan choisi.</p>
+<div class="card">
+<h3>Plans disponibles</h3>
+<div class="plan-card"><h3>PLAN 1</h3><p>Capital: 200.000 – 999.999 BIF</p><p>Taux indiqué: 6,5% / jour</p><p>Durée: 90 jours</p></div>
+<div class="plan-card"><h3>PLAN 2</h3><p>Capital: 1.000.000 – 4.999.999 BIF</p><p>Taux indiqué: 7% / jour</p><p>Durée: 180 jours</p></div>
+<div class="plan-card"><h3>PLAN 3</h3><p>Capital: 5.000.000 – 50.000.000 BIF</p><p>Taux indiqué: 8% / jour</p><p>Durée: 270 jours</p></div>
+</div>
+<div class="card">
+<h3>Bloquer mon capital</h3>
+<p>Solde total disponible: <strong id="lockedBalance">0 BIF</strong></p>
+<label>Montant à bloquer (BIF)</label>
+<input type="number" id="lockedAmount" min="200000" placeholder="Minimum 200000 BIF" oninput="previewLockedPlan()">
+<div id="lockedPreview" class="message"></div>
+<button class="btn" id="lockBtn" onclick="createLockedPlan()">🔒 BLOQUER MON CAPITAL</button>
+<div class="message" id="lockedMsg"></div>
+</div>
+<div class="card">
+<h3>Mes comptes bloqués</h3>
+<div id="lockedPlansList"><p class="muted">Chargement...</p></div>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="referralPage" class="container hidden">
+<h2>Mon Parrainage</h2>
+<div class="card">
+<p class="muted">Ton Code Referral</p><h2 id="myReferralCode">—</h2>
+<p class="muted">Ton Lien Coinbase BI — kopora, urungike</p>
+<div class="ref-box" id="myReferralLink">—</div>
+<button class="btn btn-green" onclick="copyReferral()">📋 COPIER LE LIEN</button>
+<div class="message" id="copyMsg"></div>
+</div>
+<div class="card">
+<h3>Abantu winjije</h3>
+<div class="tablebox">
+<table><thead><tr><th>Nom</th><th>Dépôt</th><th>Ton Bonus</th></tr></thead>
+<tbody id="referralRows"></tbody></table>
+</div>
+<p class="muted" id="referralTotal" style="margin-top:10px"></p>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="history" class="container hidden">
+<h2>Historique des transactions</h2>
+<div class="card tablebox">
+<table><thead><tr><th>Date</th><th>Type</th><th>Montant</th><th>Statut</th></tr></thead>
+<tbody id="historyRows"></tbody></table>
+</div>
+<button class="btn" onclick="showSection('dashboard')">RETOUR</button>
+</section>
+
+<section id="profile" class="container hidden">
+<h2>Mon profil</h2>
+<div class="card">
+<p>Nom complet</p><strong id="profileName">—</strong>
+<p>Numéro de téléphone</p><strong id="profilePhone">—</strong>
+<p>Code de parrainage</p><strong id="profileReferral">—</strong>
+</div>
+<button class="btn" onclick="logout()">SE DÉCONNECTER</button>
+</section>
+
+<div id="depositConfirmModal" class="modal-overlay hidden">
+<div class="modal-card">
+<div class="big-check">✅</div><h2>Dépôt de</h2>
+<div class="dep-amount" id="depositConfirmAmount">0 BIF</div>
+<p>Votre demande a été envoyée.<br>Statut: <b style="color:#0052FF">Pending...</b><br>En attente de validation Admin.</p>
+<button class="btn" onclick="closeDepositConfirm()">Continue</button>
+</div>
+</div>
+
+<div id="withdrawConfirmModal" class="modal-overlay hidden">
+<div class="modal-card">
+<div class="big-check">✅</div><h2>Retrait de</h2>
+<div class="dep-amount" id="withdrawConfirmAmount">0 BIF</div>
+<p>Votre demande a été envoyée.<br>Statut: <b style="color:#0052FF">Pending...</b><br>En attente de validation Admin.</p>
+<button class="btn" onclick="closeWithdrawConfirm()">Continue</button>
+</div>
+</div>
+
+<nav id="bottomNav" class="hidden">
+<button onclick="showSection('dashboard')"><span>⌂</span>Accueil</button>
+<button onclick="showSection('deposit')"><span>↓</span>Dépôt</button>
+<button onclick="showSection('withdraw')"><span>↑</span>Retrait</button>
+<button onclick="showSection('markets')"><span>📈</span>Markets</button>
+<button onclick="showSection('profile')"><span>♙</span>Profil</button>
+</nav>
+
+<script>
+const SUPABASE_URL="https://wmiinfmegvgreaigdcyv.supabase.co";
+const SUPABASE_KEY="sb_publishable_A0Hph5CwFuxhYkij_hXtNw_8NWeXOlf";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,currentProfile=null,currentWallet=null;
+let transactions=[],myReferrals=[],moneyRequests=[],lockedPlans=[];
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString("fr-FR")+" BIF";
+function message(id,text){ if($(id))$(id).textContent=text; }
+function statusLabel(s){ s=String(s||"").toLowerCase(); if(s==="pending")return "Pending..."; if(s==="approved")return "Approuvé"; if(s==="rejected")return "Rejeté"; return s; }
+function cleanPhone(p){ let x=String(p||"").replace(/\D/g,""); if(x.startsWith("257")&&x.length===12)x=x.slice(3); if(x.startsWith("0"))x=x.slice(1); return x; }
+function phoneToEmail(p){return cleanPhone(p)+"@gmail.com";}
+function genReferralCode(){ const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ",N="0123456789"; let c=""; for(let i=0;i<3;i++)c+=L[Math.floor(Math.random()*26)]; for(let i=0;i<3;i++)c+=N[Math.floor(Math.random()*10)]; return c; }
+function isWithdrawOpen(){ const h=new Date().getHours(); return (h>=7&&h<9)||(h>=15&&h<18); }
+function updateWithdrawUI(){ const open=isWithdrawOpen(); const btn=$("withdrawBtn"); if(btn)btn.disabled=!open; const m=$("withdrawHoursMsg"); if(m)m.textContent=open?"✅ Retrait IRAKORA ubu (7h-9h / 15h-18h)":"🔒 Retrait YIFUNZE. Ifungura 7h00-9h00 na 15h00-18h00 gusa."; }
+async function refreshRequests(){ if(!currentUser)return; const {data}=await db.from("money_requests").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}); moneyRequests=data||[]; renderHistory(); showLastStatus(); }
+function showLastStatus(){ const lastDep=moneyRequests.find(r=>r.request_type==="deposit"); if($("depositStatus")&&lastDep)$("depositStatus").textContent="Dernière demande Dépôt: "+fmt(lastDep.amount_bif)+" - "+statusLabel(lastDep.status); const lastWit=moneyRequests.find(r=>r.request_type==="withdrawal"); if($("withdrawStatus")&&lastWit)$("withdrawStatus").textContent="Dernière demande Retrait: "+fmt(lastWit.amount_bif)+" - "+statusLabel(lastWit.status); }
+function showDepositConfirm(amount){ $("depositConfirmAmount").textContent=fmt(amount); $("depositConfirmModal").classList.remove("hidden"); }
+function closeDepositConfirm(){ $("depositConfirmModal").classList.add("hidden"); showSection("dashboard"); }
+function showWithdrawConfirm(amount){ $("withdrawConfirmAmount").textContent=fmt(amount); $("withdrawConfirmModal").classList.remove("hidden"); }
+function closeWithdrawConfirm(){ $("withdrawConfirmModal").classList.add("hidden"); showSection("dashboard"); }
+let mPrices={BTC:97000,ETH:3400,BNB:620,USDT:1.00};
+let mChg={BTC:0.45,ETH:0.32,BNB:0.18,USDT:0.01};
+async function loadMarkets(){ try{ const res=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,tether&vs_currencies=usd&include_24hr_change=true'); const d=await res.json(); if(d.bitcoin){ mPrices={BTC:d.bitcoin.usd,ETH:d.ethereum.usd,BNB:d.binancecoin.usd,USDT:d.tether.usd}; mChg={BTC:d.bitcoin.usd_24h_change||0,ETH:d.ethereum.usd_24h_change||0,BNB:d.binancecoin.usd_24h_change||0,USDT:d.tether.usd_24h_change||0}; } }catch(e){ mPrices.BTC+=(Math.random()-0.5)*400; mPrices.ETH+=(Math.random()-0.5)*40; mPrices.BNB+=(Math.random()-0.5)*4; mPrices.USDT=1.00; mChg.BTC+=(Math.random()-0.5)*0.2; mChg.ETH+=(Math.random()-0.5)*0.2; } renderMarkets(); }
+function renderMarkets(){ const setP=(id,v)=>{ if($(id))$(id).textContent="$ "+Number(v).toLocaleString("en-US",{maximumFractionDigits:2}); }; const setC=(id,v)=>{ if($(id)){ $(id).textContent=Number(v).toFixed(2)+"%"; $(id).className=Number(v)>=0?"up":"down"; } }; setP("btcPrice",mPrices.BTC); setP("ethPrice",mPrices.ETH); setP("bnbPrice",mPrices.BNB); setP("usdtPrice",mPrices.USDT); setC("btcChg",mChg.BTC); setC("ethChg",mChg.ETH); setC("bnbChg",mChg.BNB); setC("usdtChg",mChg.USDT); if($("ticker"))$("ticker").textContent=`BTC: $${Math.round(mPrices.BTC).toLocaleString()} | ETH: $${Math.round(mPrices.ETH).toLocaleString()} | USDT: $${mPrices.USDT.toFixed(2)} | BNB: $${Math.round(mPrices.BNB).toLocaleString()}`; }
+loadMarkets(); setInterval(loadMarkets,5000);
+function hideAll(){ ["register","login","dashboard","deposit","withdraw","history","profile","actionPage","profitPage","referralPage","markets","lockedPage"].forEach(id=>$(id).classList.add("hidden")); $("bottomNav").classList.add("hidden"); $("logoutBtn").style.display="none"; }
+function showLogin(){hideAll();$("login").classList.remove("hidden");}
+function showRegister(){hideAll();$("register").classList.remove("hidden");}
+function showSection(name){ hideAll(); $(name).classList.remove("hidden"); if(name==="dashboard"){ $("bottomNav").classList.remove("hidden"); $("logoutBtn").style.display="block"; } if(name==="deposit"){ $("depositBalance").textContent=fmt(currentWallet?.balance_bif); refreshRequests(); } if(name==="withdraw"){ updateWithdrawBalance();updateWithdrawUI();refreshRequests(); } if(name==="actionPage")$("actionMain").textContent=fmt(currentWallet?.balance_bif); if(name==="profitPage")$("profitAvailable").textContent=fmt(getProfitBalance()); if(name==="profile")loadProfile(); if(name==="referralPage")loadReferrals(); if(name==="markets")loadMarkets(); if(name==="history")refreshRequests(); if(name==="lockedPage"){ $("lockedBalance").textContent=fmt(currentWallet?.balance_bif); loadLockedPlans(); } }
+(function(){ const r=new URLSearchParams(location.search).get("ref"); if(r){$("referral").value=r.toUpperCase();showRegister();} })();
+async function register(){ const first=$("firstName").value.trim(); const last=$("lastName").value.trim(); const phoneRaw=$("regPhone").value.trim(); const password=$("regPassword").value; const referral=$("referral").value.trim().toUpperCase(); const phone=cleanPhone(phoneRaw); if(!first||!last||!phone||!password){ message("regMsg","Veuillez remplir tous les champs.");return; } if(password.length<6){ message("regMsg","Le mot de passe doit contenir au moins 6 caractères.");return; } const email=phoneToEmail(phone),myCode=genReferralCode(); try{ message("regMsg","Création du compte..."); const {data,error}=await db.auth.signUp({ email,password, options:{data:{ full_name:first+" "+last,phone,referral_code:referral, my_referral_code:myCode,role:"client" }} }); if(error)throw error; if(data.user){ await db.from("profiles").upsert({ id:data.user.id,full_name:first+" "+last,phone, referral_code:referral,my_referral_code:myCode, referred_by:referral||null,role:"client" }); await db.from("wallets").upsert({id:data.user.id,balance_bif:0}); } if(data.session)await loadClient(data.user); else{ message("regMsg","Compte créé. Connectez-vous."); showLogin(); } }catch(e){message("regMsg","Erreur : "+e.message);} }
+async function login(){ const phoneRaw=$("loginPhone").value.trim(); const password=$("loginPassword").value; if(!phoneRaw||!password){ message("loginMsg","Veuillez saisir votre numéro et votre mot de passe.");return; } try{ message("loginMsg","Connexion..."); const {data,error}=await db.auth.signInWithPassword({ email:phoneToEmail(phoneRaw),password }); if(error)throw error; await loadClient(data.user); }catch(e){message("loginMsg","Erreur : "+e.message);} }
+async function loadClient(user){ currentUser=user; try{ let {data:profile}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle(); if(!profile){ const meta=user.user_metadata||{},myCode=genReferralCode(); await db.from("profiles").upsert({ id:user.id,full_name:meta.full_name||"Client", phone:meta.phone||"",referral_code:meta.referral_code||"", my_referral_code:myCode,referred_by:meta.referral_code||null,role:"client" }); profile=(await db.from("profiles").select("*").eq("id",user.id).single()).data; } if(!profile)throw new Error("Profil introuvable."); if(profile.role==="admin"){ await db.auth.signOut(); throw new Error("Utilisez votre espace Admin."); } if(!profile.my_referral_code){ profile.my_referral_code=genReferralCode(); await db.from("profiles").update({ my_referral_code:profile.my_referral_code }).eq("id",user.id); } currentProfile=profile; let {data:wallet}=await db.from("wallets").select("*").eq("id",user.id).maybeSingle(); if(!wallet){ await db.from("wallets").upsert({id:user.id,balance_bif:0}); wallet={balance_bif:0}; } currentWallet=wallet; const {data:tx}=await db.from("transactions").select("*").eq("user_id",user.id).order("created_at",{ascending:false}); transactions=tx||[]; const {data:mr}=await db.from("money_requests").select("*").eq("user_id",user.id).order("created_at",{ascending:false}); moneyRequests=mr||[]; renderDashboard(); await creditReferralBonus(); showSection("dashboard"); }catch(e){alert(e.message);} }
+function getActionBalance(){ return transactions.filter(t=>{ const typ=String(t.transaction_type||"").toLowerCase(); return typ==="action"||typ==="action_credit"; }).reduce((s,t)=>s+Number(t.amount_bif||0),0); }
+function getProfitBalance(){ const totalProfit=transactions.filter(t=>{ const typ=String(t.transaction_type||"").toLowerCase(); return typ==="profit"||typ==="profit_credit"||typ==="referral_bonus"; }).reduce((s,t)=>s+Number(t.amount_bif||0),0); const totalTransferred=transactions.filter(t=>{ const typ=String(t.transaction_type||"").toLowerCase(); return typ==="profit_transfer"; }).reduce((s,t)=>s+Math.abs(Number(t.amount_bif||0)),0); return Math.max(0,totalProfit-totalTransferred); }
+function getDepositTotal(){ return transactions.filter(t=> String(t.transaction_type||"").toLowerCase().includes("deposit") ).reduce((s,t)=>s+Number(t.amount_bif||0),0); }
+function getWithdrawTotal(){ return transactions.filter(t=>{ const typ=String(t.transaction_type||"").toLowerCase(); return typ==="withdraw"||typ==="withdrawal"||typ==="withdraw_request"; }).reduce((s,t)=>s+Math.abs(Number(t.amount_bif||0)),0); }
+function renderDashboard(){ const main=Number(currentWallet.balance_bif||0); const action=getActionBalance(),profit=getProfitBalance(); $("welcome").textContent="Bienvenue, "+(currentProfile.full_name||"Client"); $("totalBalance").textContent=fmt(main); $("mainBalance").textContent=fmt(getDepositTotal()); $("readyBalance").textContent=fmt(getWithdrawTotal()); $("actionBalance").textContent=fmt(action); $("profitBalance").textContent=fmt(profit); renderHistory(); }
+function loadProfile(){ $("profileName").textContent=currentProfile.full_name||"—"; $("profilePhone").textContent=currentProfile.phone||"—"; $("profileReferral").textContent=currentProfile.my_referral_code||currentProfile.referral_code||"—"; }
+function getReferralLink(){ return location.origin+location.pathname+"?ref="+(currentProfile.my_referral_code||""); }
+function copyReferral(){ navigator.clipboard.writeText(getReferralLink()).then(()=>message("copyMsg","✅ Link yakopowe! Rungika umuntu.")); }
+async function creditReferralBonus(){ if(!currentProfile?.my_referral_code)return; try{ const code=currentProfile.my_referral_code; const {data:refs}=await db.from("profiles").select("id").eq("referred_by",code); if(!refs||!refs.length)return; let totalBonus=0; for(const p of refs){ const {data:req}=await db.from("money_requests").select("amount_bif").eq("user_id",p.id).eq("request_type","deposit").eq("status","approved"); const dep=(req||[]).reduce((s,t)=>s+Number(t.amount_bif||0),0); totalBonus+=Math.round(dep*0.09); } if(totalBonus<=0)return; const already=transactions.filter(t=> String(t.transaction_type||"").toLowerCase()==="referral_bonus" ).reduce((s,t)=>s+Number(t.amount_bif||0),0); const toCredit=totalBonus-already; if(toCredit<=0)return; const {error}=await db.from("transactions").insert({ user_id:currentUser.id,transaction_type:"referral_bonus",amount_bif:toCredit }); if(error)throw error; transactions.unshift({ transaction_type:"referral_bonus",amount_bif:toCredit, created_at:new Date().toISOString() }); renderDashboard(); }catch(e){console.log("Referral bonus:",e.message);} }
+async function loadReferrals(){ const code=currentProfile.my_referral_code||""; $("myReferralCode").textContent=code; $("myReferralLink").textContent=getReferralLink(); const {data}=await db.from("profiles").select("id,full_name,phone").eq("referred_by",code); myReferrals=data||[]; const root=$("referralRows"); root.replaceChildren(); if(!myReferrals.length){ const tr=document.createElement("tr"),td=document.createElement("td"); td.colSpan=3;td.textContent="Nta muntu urinjiza."; tr.appendChild(td);root.appendChild(tr); $("referralTotal").textContent="";return; } let totalDep=0,totalBonus=0; for(const p of myReferrals){ const {data:req}=await db.from("money_requests").select("amount_bif").eq("user_id",p.id).eq("request_type","deposit").eq("status","approved"); const dep=(req||[]).reduce((s,t)=>s+Number(t.amount_bif||0),0); totalDep+=dep; const bonus=Math.round(dep*0.09); totalBonus+=bonus; const tr=document.createElement("tr"); [p.full_name||p.phone||"—",fmt(dep),fmt(bonus)].forEach(v=>{ const td=document.createElement("td");td.textContent=v;tr.appendChild(td); }); root.appendChild(tr); } $("referralTotal").textContent=`Total Dépôt: ${fmt(totalDep)} — Total Bonus (9%): ${fmt(totalBonus)}`; await creditReferralBonus(); }
+function renderHistory(){ const root=$("historyRows"); root.replaceChildren(); if(!moneyRequests.length&&!transactions.length){ const tr=document.createElement("tr"),td=document.createElement("td"); td.colSpan=4;td.textContent="Aucune transaction."; tr.appendChild(td);root.appendChild(tr);return; } moneyRequests.forEach(t=>{ const tr=document.createElement("tr"); const typ=t.request_type==="deposit"?"Dépôt Demande":"Retrait Demande"; [new Date(t.created_at).toLocaleDateString("fr-FR"),typ,fmt(t.amount_bif),statusLabel(t.status)].forEach(v=>{ const td=document.createElement("td");td.textContent=v; if(v==="Approuvé"||v==="Pending...")td.style.color="#0052FF"; tr.appendChild(td); }); root.appendChild(tr); }); transactions.forEach(t=>{ const tr=document.createElement("tr"); [new Date(t.created_at).toLocaleDateString("fr-FR"),t.transaction_type||"Transaction",fmt(t.amount_bif),"Enregistré"].forEach(v=>{ const td=document.createElement("td");td.textContent=v;tr.appendChild(td); }); root.appendChild(tr); }); }
+async function submitDeposit(){ const amount=Number($("depositAmount").value); const phone=$("depositPhone").value.trim(); const name=$("depositName").value.trim(); const file=$("receipt").files[0]; if(!amount||amount<=0||!phone||!name||!file){ message("depositMsg","Veuillez remplir tous les champs et ajouter le reçu.");return; } if(file.size>2*1024*1024){ message("depositMsg","La photo ne doit pas dépasser 2 Mo.");return; } try{ message("depositMsg","Envoi..."); const receiptUrl=await compressImage(file); const {error}=await db.from("money_requests").insert({ user_id:currentUser.id,request_type:"deposit",amount_bif:amount, receipt_url:receiptUrl,status:"pending" }); if(error)throw error; message("depositMsg","Pending..."); await refreshRequests(); $("depositAmount").value=""; $("depositPhone").value=""; $("depositName").value=""; $("receipt").value=""; showDepositConfirm(amount); }catch(e){message("depositMsg","Erreur : "+e.message);} }
+function compressImage(file){ return new Promise((resolve,reject)=>{ const reader=new FileReader(); reader.onload=()=>{ const img=new Image(); img.onload=()=>{ const canvas=document.createElement("canvas"); const scale=Math.min(1,1000/Math.max(img.width,img.height)); canvas.width=img.width*scale;canvas.height=img.height*scale; canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height); resolve(canvas.toDataURL("image/jpeg",0.65)); }; img.onerror=()=>reject(new Error("Image invalide.")); img.src=reader.result; }; reader.onerror=()=>reject(new Error("Lecture impossible.")); reader.readAsDataURL(file); }); }
+async function submitAction(){ const amount=Number($("actionAmount").value); const main=Number(currentWallet?.balance_bif||0); if(!amount||amount<=0){message("actionMsg","Shiramwo montant.");return;} if(amount>main){message("actionMsg","Solde insuffisant.");return;} try{ message("actionMsg","Envoi..."); const {error}=await db.from("transactions").insert({ user_id:currentUser.id,transaction_type:"action",amount_bif:amount }); if(error)throw error; currentWallet.balance_bif=main-amount; const {error:walletError}=await db.from("wallets").update({balance_bif:currentWallet.balance_bif}).eq("id",currentUser.id); if(walletError)throw walletError; transactions.unshift({ transaction_type:"action",amount_bif:amount, created_at:new Date().toISOString() }); renderDashboard(); message("actionMsg","✅ "+fmt(amount)+" yimuwe muri Action."); $("actionAmount").value=""; }catch(e){message("actionMsg","Erreur : "+e.message);} }
+async function transferProfit(){ const amount=Number($("profitTransferAmount").value); const profit=getProfitBalance(); if(!amount||amount<=0){message("profitMsg","Shiramwo montant.");return;} if(amount>profit){message("profitMsg","Profit insuffisant.");return;} if(!confirm("Confirmer le transfert de "+fmt(amount)+" vers Balance ?"))return; try{ message("profitMsg","Transfert..."); const {error}=await db.from("transactions").insert([ {user_id:currentUser.id,transaction_type:"profit_transfer",amount_bif:-amount}, {user_id:currentUser.id,transaction_type:"balance_credit_profit",amount_bif:amount} ]); if(error)throw error; const newBalance=Number(currentWallet.balance_bif||0)+amount; const {error:walletError}=await db.from("wallets").update({balance_bif:newBalance}).eq("id",currentUser.id); if(walletError)throw walletError; currentWallet.balance_bif=newBalance; transactions.unshift({transaction_type:"profit_transfer",amount_bif:-amount,created_at:new Date().toISOString()}); transactions.unshift({transaction_type:"balance_credit_profit",amount_bif:amount,created_at:new Date().toISOString()}); renderDashboard(); $("profitAvailable").textContent=fmt(getProfitBalance()); message("profitMsg","✅ Profit transféré vers Balance. Profit diminué."); $("profitTransferAmount").value=""; }catch(e){message("profitMsg","Erreur : "+e.message);} }
+function getWithdrawSource(){return $("withdrawSource")?.value||"action";}
+function getWithdrawAvailable(){ if(getWithdrawSource()==="solde")return Number(currentWallet?.balance_bif||0); return getActionBalance(); }
+function updateWithdrawBalance(){ $("withdrawBalance").textContent=fmt(getWithdrawAvailable()); }
+async function submitWithdraw(){ if(!isWithdrawOpen()){ message("withdrawMsg","🔒 Retrait YIFUNZE. Ifungura 7h00-9h00 na 15h00-18h00 gusa.");return; } const amount=Number($("withdrawAmount").value); const phone=$("withdrawPhone").value.trim(); const name=$("withdrawName").value.trim(); const source=getWithdrawSource(); const available=getWithdrawAvailable(); if(!amount||amount<=0||!phone||!name){ message("withdrawMsg","Veuillez remplir tous les champs.");return; } if(amount>available){ message("withdrawMsg",source==="solde"?"Solde Total insuffisant.":"Solde Action insuffisant.");return; } if(!confirm("Confirmer retrait "+fmt(amount)+" kuvana muri "+(source==="solde"?"Solde Total":"Action")+" ?"))return; try{ message("withdrawMsg","Envoi..."); const {error}=await db.from("money_requests").insert({ user_id:currentUser.id,request_type:"withdrawal",amount_bif:amount,status:"pending" }); if(error)throw error; const {error:txErr}=await db.from("transactions").insert({ user_id:currentUser.id,transaction_type:"withdraw",amount_bif:amount }); if(txErr)throw txErr; transactions.unshift({transaction_type:"withdraw",amount_bif:amount,created_at:new Date().toISOString()}); if(source==="solde"){ const newBal=Number(currentWallet.balance_bif||0)-amount; const {error:wErr}=await db.from("wallets").update({balance_bif:newBal}).eq("id",currentUser.id); if(wErr)throw wErr; currentWallet.balance_bif=newBal; }else{ const {error:actErr}=await db.from("transactions").insert({ user_id:currentUser.id,transaction_type:"action",amount_bif:-amount }); if(actErr)throw actErr; transactions.unshift({transaction_type:"action",amount_bif:-amount,created_at:new Date().toISOString()}); } renderDashboard();updateWithdrawBalance(); message("withdrawMsg","Pending..."); await refreshRequests(); $("withdrawAmount").value=""; $("withdrawPhone").value=""; $("withdrawName").value=""; showWithdrawConfirm(amount); }catch(e){message("withdrawMsg","Erreur : "+e.message);} }
+async function forgotPassword(){ message("loginMsg","Contactez l'admin pour réinitialiser votre mot de passe."); }
+async function logout(){ await db.auth.signOut(); currentUser=null;currentProfile=null;currentWallet=null; transactions=[];lockedPlans=[]; showLogin(); }
+
+/* COMPTE BLOQUÉ */
+function getLockedTier(amount){ if(amount>=200000&&amount<=999999){ return {rate:6.5,days:90}; } if(amount>=1000000&&amount<=4999999){ return {rate:7,days:180}; } if(amount>=5000000&&amount<=50000000){ return {rate:8,days:270}; } return null; }
+function previewLockedPlan(){ const amount=Number($("lockedAmount").value); const preview=$("lockedPreview"); const tier=getLockedTier(amount); if(!amount){ preview.textContent="";return; } if(!tier){ preview.textContent="Montant non valide. Minimum 200.000 BIF, maximum 50.000.000 BIF."; return; } const estimatedProfit=amount*(tier.rate/100)*tier.days; const total=amount+estimatedProfit; preview.textContent= "Durée: "+tier.days+" jours | Taux affiché: "+tier.rate+ "% / jour | Profit estimatif simple: "+fmt(estimatedProfit)+ " | Total estimatif: "+fmt(total); }
+async function loadLockedPlans(){ if(!currentUser)return; $("lockedBalance").textContent=fmt(currentWallet?.balance_bif||0); $("lockedPlansList").innerHTML='<p class="muted">Chargement...</p>'; try{ const {data,error}=await db.from("locked_plans").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}); if(error)throw error; lockedPlans=data||[]; renderLockedPlans(); }catch(e){ $("lockedPlansList").textContent="Erreur de chargement: "+e.message+". Vérifiez la table locked_plans dans Supabase."; } }
+function formatCountdown(ms){ if(ms<=0) return "0j 00h 00m 00s"; const s=Math.floor(ms/1000); const j=Math.floor(s/86400); const h=Math.floor((s%86400)/3600); const m=Math.floor((s%3600)/60); const sec=s%60; return `${j}j ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(sec).padStart(2,'0')}s`; }
+function renderLockedPlans(){
+ const root=$("lockedPlansList");
+ root.replaceChildren();
+ if(!lockedPlans.length){ const p=document.createElement("p"); p.className="muted";p.textContent="Aucun compte bloqué."; root.appendChild(p);return; }
+ lockedPlans.forEach(plan=>{
+  const box=document.createElement("div");
+  box.className="plan-card";
+  const amount=Number(plan.amount_bif||0);
+  const rate=Number(plan.daily_rate||0);
+  const days=Number(plan.duration_days||0);
+  const started=new Date(plan.started_at||plan.created_at);
+  const maturity=new Date(plan.maturity_at);
+  const now=new Date();
+  const elapsed=Math.max(0,Math.min(days,(now-started)/86400000));
+  const estimatedProfit=amount*(rate/100)*elapsed;
+  const totalARecuperer=amount+estimatedProfit;
+  const status=String(plan.status||"locked").toLowerCase();
+  const claimed=status==="claimed"||status==="completed";
+  const mature=now>=maturity||status==="matured";
+  const title=document.createElement("h3"); title.textContent="Compte bloqué"; box.appendChild(title);
+  const info=document.createElement("p"); info.textContent="Capital: "+fmt(amount); box.appendChild(info);
+  const rateInfo=document.createElement("p"); rateInfo.textContent="Taux: "+rate+"% / jour"; box.appendChild(rateInfo);
+  const daysInfo=document.createElement("p"); daysInfo.textContent="Durée: "+days+" jours"; box.appendChild(daysInfo);
+  const maturityInfo=document.createElement("p"); maturityInfo.textContent="Date de libération: "+maturity.toLocaleString("fr-FR"); box.appendChild(maturityInfo);
+  const profitInfo=document.createElement("p"); profitInfo.textContent="Profit à récupérer: "+fmt(estimatedProfit); box.appendChild(profitInfo);
+  const totalInfo=document.createElement("p"); totalInfo.style.fontWeight="bold"; totalInfo.style.color="#0052FF"; totalInfo.textContent="Total à récupérer: "+fmt(totalARecuperer)+"  →  Solde Total"; box.appendChild(totalInfo);
+  const statusInfo=document.createElement("p"); statusInfo.className="plan-status";
+  statusInfo.textContent=claimed?"✅ Capital récupéré": mature?"✅ Arrivé à maturité - Vous pouvez récupérer":"🔒 Capital bloqué";
+  box.appendChild(statusInfo);
+  const countdown=document.createElement("p");
+  countdown.className="countdown";
+  countdown.id="countdown-"+plan.id;
+  if(claimed){ countdown.textContent="✅ Déjà récupéré"; }
+  else if(mature){ countdown.textContent="✅ Temps écoulé - Cliquez pour récupérer"; }
+  else { countdown.textContent="⏳ Temps restant: "+formatCountdown(maturity-now); }
+  box.appendChild(countdown);
+  const btn=document.createElement("button");
+  if(claimed){
+    btn.className="btn btn-locked"; btn.disabled=true; btn.textContent="✅ DÉJÀ RÉCUPÉRÉ";
+  } else if(mature){
+    btn.className="btn btn-green"; btn.disabled=false; btn.textContent="💰 RÉCUPÉRER CAPITAL + PROFIT → SOLDE TOTAL";
+    btn.onclick=()=>claimLockedPlan(plan.id);
+  } else {
+    btn.className="btn btn-locked"; btn.disabled=true; btn.textContent="🔒 BLOQUÉ - ATTENDEZ LA DATE";
+    btn.onclick=()=>{ alert("Igihe ntikiragera! Date: "+maturity.toLocaleString("fr-FR")); };
+  }
+  box.appendChild(btn);
+  root.appendChild(box);
+ });
+}
+setInterval(()=>{
+  if(!lockedPlans.length) return;
+  if($("lockedPage").classList.contains("hidden")) return;
+  lockedPlans.forEach(plan=>{
+    const el=document.getElementById("countdown-"+plan.id);
+    if(!el) return;
+    const status=String(plan.status||"").toLowerCase();
+    if(status==="claimed"||status==="completed") return;
+    const maturity=new Date(plan.maturity_at);
+    const now=new Date();
+    if(now>=maturity){
+      if(el.textContent.includes("Temps restant")){ renderLockedPlans(); }
+      return;
+    }
+    el.textContent="⏳ Temps restant: "+formatCountdown(maturity-now);
+  });
+},1000);
+async function createLockedPlan(){ const amount=Number($("lockedAmount").value); const tier=getLockedTier(amount); if(!tier){ message("lockedMsg","Montant non valide. Vérifiez les montants des plans."); return; } if(amount>Number(currentWallet?.balance_bif||0)){ message("lockedMsg","Solde total insuffisant."); return; } if(!confirm("Confirmer le blocage de "+fmt(amount)+" pour "+tier.days+" jours ?"))return; const btn=$("lockBtn"); btn.disabled=true; try{ message("lockedMsg","Création du compte bloqué..."); const {data,error}=await db.rpc("create_locked_plan",{ p_amount:amount }); if(error)throw error; message("lockedMsg","✅ Demande de blocage enregistrée."); $("lockedAmount").value=""; await refreshWallet(); await loadLockedPlans(); renderDashboard(); }catch(e){ message("lockedMsg","Erreur : "+e.message+". Vérifiez que la fonction create_locked_plan existe dans Supabase."); }finally{ btn.disabled=false; } }
+async function claimLockedPlan(planId){
+  const plan=lockedPlans.find(p=>String(p.id)===String(planId));
+  if(!plan){ alert("Plan introuvable"); return; }
+  const status=String(plan.status||"").toLowerCase();
+  if(status==="claimed"||status==="completed"){ alert("Wamaze kuyakura! Déjà récupéré."); return; }
+  const maturity=new Date(plan.maturity_at);
+  const now=new Date();
+  if(now < maturity){
+    alert("🔒 Igihe ntikiragera!\nDate de libération: "+maturity.toLocaleString("fr-FR")+"\nTemps restant: "+formatCountdown(maturity-now));
+    return;
+  }
+  const amount=Number(plan.amount_bif||0);
+  const rate=Number(plan.daily_rate||0);
+  const days=Number(plan.duration_days||0);
+  const started=new Date(plan.started_at||plan.created_at);
+  const elapsed=Math.max(0,Math.min(days,(now-started)/86400000));
+  const profit=amount*(rate/100)*elapsed;
+  const total=amount+profit;
+  if(!confirm("Récupérer "+fmt(total)+" ?\nCapital: "+fmt(amount)+"\nProfit: "+fmt(profit)+"\n→ Vers Solde Total")) return;
+  try{
+    message("lockedMsg","Récupération en cours...");
+    const {data,error}=await db.rpc("claim_locked_plan",{ p_plan_id:planId });
+    if(error){
+      console.log("RPC failed, fallback manuel:",error.message);
+      const {error:upErr}=await db.from("locked_plans").update({status:"claimed"}).eq("id",planId).eq("user_id",currentUser.id);
+      if(upErr) throw upErr;
+      const {error:txErr}=await db.from("transactions").insert([
+        {user_id:currentUser.id, transaction_type:"locked_claim_capital", amount_bif:amount},
+        {user_id:currentUser.id, transaction_type:"locked_claim_profit", amount_bif:profit}
+      ]);
+      if(txErr) throw txErr;
+      const newBalance=Number(currentWallet.balance_bif||0)+total;
+      const {error:wErr}=await db.from("wallets").update({balance_bif:newBalance}).eq("id",currentUser.id);
+      if(wErr) throw wErr;
+      currentWallet.balance_bif=newBalance;
+    } else {
+      await refreshWallet();
+    }
+    message("lockedMsg","✅ "+fmt(total)+" récupéré vers Solde Total! Capital: "+fmt(amount)+" + Profit: "+fmt(profit));
+    alert("✅ Félicitations!\n"+fmt(total)+" yimuwe kuri Solde Total!\nCapital: "+fmt(amount)+"\nProfit: "+fmt(profit));
+    await loadTransactions();
+    await loadLockedPlans();
+    renderDashboard();
+    $("lockedBalance").textContent=fmt(currentWallet?.balance_bif||0);
+  }catch(e){
+    alert("Impossible de récupérer: "+e.message);
+    message("lockedMsg","Erreur: "+e.message);
+  }
+}
+async function refreshWallet(){ const {data,error}=await db.from("wallets").select("*").eq("id",currentUser.id).single(); if(error)throw error; currentWallet=data; }
+async function loadTransactions(){ const {data,error}=await db.from("transactions").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}); if(error)throw error; transactions=data||[]; }
+async function checkSession(){ try{ const {data}=await db.auth.getSession(); if(data.session)await loadClient(data.session.user); else showRegister(); }catch(e){showRegister();} }
+checkSession();
+</script>
+</body>
+</html>
