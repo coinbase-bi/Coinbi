@@ -1,4 +1,4 @@
-const CACHE_NAME = "coinbase-bi-v2";
+const CACHE_NAME = "coinbi-v2";
 const FILES_TO_CACHE = [
   "/",
   "/index.html",
